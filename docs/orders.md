@@ -171,10 +171,11 @@
 
 ## ใบปะหน้าพัสดุ (A6)
 
-`GET /orders/{order}/shipping-label` (`orders.shipping-label`, `ShippingLabelController`, `App\Support\ShippingLabels`, `resources/views/pdf/shipping-label.blade.php`) สร้าง PDF ขนาด A6 (105 × 148 มม.) เปิดในแท็บใหม่ให้พิมพ์
+`GET /orders/{order}/shipping-label` (`orders.shipping-label`) และ `GET /orders/shipping-labels?ids[]=1&ids[]=2` (`orders.shipping-labels`) สร้าง PDF ขนาด A6 (105 × 148 มม.) เปิดในแท็บใหม่ให้พิมพ์ (`ShippingLabelController`, `App\Support\ShippingLabels`, `resources/views/pdf/shipping-label.blade.php`)
 
 - **ปุ่ม:** "ปริ้นใบปะหน้า" ที่หน้ารายละเอียดออเดอร์หนังสือ และ "ใบปะหน้า" ในแต่ละแถวของรายการออเดอร์หนังสือ
-- **ใช้ได้กับ:** ออเดอร์หนังสือที่ต้องจัดส่ง (`requires_shipping`) เท่านั้น ออเดอร์อื่นตอบ `404`
+- **เลือกหลายออเดอร์:** ที่หน้ารายการออเดอร์หนังสือ มีช่องติ๊กเลือก (เฉพาะสถานะสำเร็จ) และปุ่ม "ปริ้นใบปะหน้า (N)" รวมเป็น PDF เดียว หนึ่งออเดอร์ต่อหนึ่งหน้า สูงสุด 100 รายการต่อครั้ง
+- **ใช้ได้กับ:** ออเดอร์หนังสือที่ต้องจัดส่ง (`requires_shipping`) และสถานะออเดอร์เป็น `completed` (สำเร็จ) เท่านั้น ออเดอร์อื่นตอบ `422`
 
 ข้อมูลบนใบ
 

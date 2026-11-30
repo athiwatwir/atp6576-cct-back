@@ -111,6 +111,7 @@ Route::middleware(['auth', 'backend'])->group(function () {
     Route::get('enrollments/students', [EnrollmentOrderController::class, 'students'])->name('enrollments.students');
     Route::get('enrollments/{order}', [EnrollmentOrderController::class, 'show'])->name('enrollments.show');
     Route::get('enrollments/{order}/edit', [OrderController::class, 'edit'])->name('enrollments.edit');
+    Route::get('orders/shipping-labels', [ShippingLabelController::class, 'bulk'])->name('orders.shipping-labels');
     Route::resource('orders', OrderController::class);
     Route::put('orders/{order}/customer', [OrderController::class, 'updateCustomer'])->name('orders.customer');
     Route::get('orders/{order}/shipping-label', [ShippingLabelController::class, 'show'])->name('orders.shipping-label');

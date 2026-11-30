@@ -15,7 +15,40 @@
         </div>
     @endif
 
-    <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
+    @php
+        $printableIds = $isBook
+            ? $orders->getCollection()->filter(fn ($order) => $order->canPrintShippingLabel())->pluck('id')->values()->all()
+            : [];
+    @endphp
+
+    <div
+        class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]"
+        @if ($isBook)
+        x-data="{
+            selected: [],
+            printableIds: @js($printableIds),
+            bulkUrl: @js(route('orders.shipping-labels')),
+            toggleAll() {
+                this.selected = this.selected.length === this.printableIds.length
+                    ? []
+                    : [...this.printableIds];
+            },
+            toggle(id) {
+                if (this.selected.includes(id)) {
+                    this.selected = this.selected.filter((value) => value !== id);
+                } else {
+                    this.selected.push(id);
+                }
+            },
+            printSelected() {
+                if (! this.selected.length) return;
+                const params = new URLSearchParams();
+                this.selected.forEach((id) => params.append('ids[]', id));
+                window.open(this.bulkUrl + '?' + params.toString(), '_blank', 'noopener');
+            },
+        }"
+        @endif
+    >
         <div class="flex flex-col gap-4 border-b border-gray-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between dark:border-gray-800">
             <div>
                 <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">{{ $isBook ? 'รายการออเดอร์หนังสือ' : 'รายการสมัครเรียน' }}</h3>
@@ -23,12 +56,25 @@
                     {{ $isBook ? 'คำสั่งซื้อหนังสือ ติดตามการชำระเงินและการจัดส่ง' : 'คำสั่งซื้อวิชา หลักสูตร และข้อสอบ' }}
                 </p>
             </div>
-            @if ($isBook)
-            <a href="{{ route('orders.create') }}"
-                class="bg-brand-500 shadow-theme-xs hover:bg-brand-600 inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-medium text-white">
-                + สร้างออเดอร์
-            </a>
-            @endif
+            <div class="flex flex-wrap items-center gap-2">
+                @if ($isBook)
+                <button
+                    type="button"
+                    data-no-loading
+                    x-show="selected.length > 0"
+                    x-cloak
+                    @click="printSelected()"
+                    class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-800 bg-gray-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-gray-800 dark:border-white/20 dark:bg-white/10 dark:hover:bg-white/20"
+                >
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>
+                    ปริ้นใบปะหน้า (<span x-text="selected.length"></span>)
+                </button>
+                <a href="{{ route('orders.create') }}"
+                    class="bg-brand-500 shadow-theme-xs hover:bg-brand-600 inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-medium text-white">
+                    + สร้างออเดอร์
+                </a>
+                @endif
+            </div>
         </div>
 
         <div class="border-b border-gray-100 px-5 py-4 dark:border-gray-800">
@@ -74,12 +120,28 @@
                     </button>
                 </div>
             </form>
+            @if ($isBook)
+            <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">
+                เลือกออเดอร์สถานะ <span class="font-medium text-gray-700 dark:text-gray-300">สำเร็จ</span> เพื่อปริ้นใบปะหน้าหลายรายการพร้อมกัน
+            </p>
+            @endif
         </div>
 
         <div class="overflow-x-auto">
             <table class="min-w-full">
                 <thead>
                     <tr class="border-b border-gray-100 dark:border-gray-800">
+                        @if ($isBook)
+                        <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400">
+                            <input
+                                type="checkbox"
+                                class="text-brand-500 focus:ring-brand-500/20 h-4 w-4 rounded border-gray-300 dark:border-gray-700"
+                                :checked="printableIds.length > 0 && selected.length === printableIds.length"
+                                :disabled="printableIds.length === 0"
+                                @change="toggleAll()"
+                                title="เลือกทั้งหมดที่ปริ้นได้ในหน้านี้" />
+                        </th>
+                        @endif
                         <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400">ออเดอร์</th>
                         <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400">{{ $isBook ? 'ลูกค้า / ที่อยู่' : 'นักเรียน / รายการ' }}</th>
                         <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400">ยอดรวม</th>
@@ -93,7 +155,22 @@
                 </thead>
                 <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                     @forelse ($orders as $order)
+                        @php $canPrint = $isBook && $order->canPrintShippingLabel(); @endphp
                         <tr>
+                            @if ($isBook)
+                            <td class="px-5 py-4">
+                                <input
+                                    type="checkbox"
+                                    class="text-brand-500 focus:ring-brand-500/20 h-4 w-4 rounded border-gray-300 dark:border-gray-700"
+                                    value="{{ $order->id }}"
+                                    @disabled(! $canPrint)
+                                    @if ($canPrint)
+                                    :checked="selected.includes({{ $order->id }})"
+                                    @change="toggle({{ $order->id }})"
+                                    @endif
+                                    title="{{ $canPrint ? 'เลือกเพื่อปริ้นใบปะหน้า' : 'ปริ้นได้เฉพาะออเดอร์สถานะสำเร็จ' }}" />
+                            </td>
+                            @endif
                             <td class="px-5 py-4">
                                 <div class="font-medium text-gray-800 dark:text-white/90">{{ $order->order_no }}</div>
                                 @if ($order->gift_for_order_id)
@@ -142,7 +219,7 @@
                                         class="inline-flex items-center rounded-lg border border-blue-light-300 bg-blue-light-50 px-3 py-2 text-xs font-medium text-blue-light-700 hover:bg-blue-light-100 dark:border-blue-light-500/40 dark:bg-blue-light-500/10 dark:text-blue-light-400">
                                         ดู
                                     </a>
-                                    @if ($isBook && $order->requires_shipping)
+                                    @if ($canPrint)
                                     <a href="{{ route('orders.shipping-label', $order) }}" target="_blank" rel="noopener" data-no-loading title="ปริ้นใบปะหน้าพัสดุ A6"
                                         class="inline-flex items-center gap-1 rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-transparent dark:text-gray-300 dark:hover:bg-white/5">
                                         <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>
@@ -158,7 +235,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ $isBook ? 7 : 6 }}" class="px-5 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                            <td colspan="{{ $isBook ? 8 : 6 }}" class="px-5 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
                                 {{ $isBook ? 'ยังไม่มีออเดอร์หนังสือ' : 'ยังไม่มีรายการสมัครเรียน' }}
                             </td>
                         </tr>

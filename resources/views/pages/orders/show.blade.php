@@ -62,7 +62,7 @@ $otherCarrierValue = \App\Enums\ShippingCarrier::Other->value;
             แก้ไข
         </a>
         @if ($order->isBook())
-        @if ($order->requires_shipping)
+        @if ($order->canPrintShippingLabel())
         <a href="{{ route('orders.shipping-label', $order) }}" target="_blank" rel="noopener" data-no-loading title="ใบปะหน้ากล่องพัสดุขนาด A6"
             class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-800 bg-gray-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-gray-800 dark:border-white/20 dark:bg-white/10 dark:hover:bg-white/20">
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>

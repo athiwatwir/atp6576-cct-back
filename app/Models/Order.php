@@ -94,6 +94,14 @@ class Order extends Model
         return $this->kind === OrderKind::Book->value;
     }
 
+    /** ใบปะหน้าพัสดุ: ออเดอร์หนังสือที่ต้องจัดส่งและสถานะสำเร็จเท่านั้น */
+    public function canPrintShippingLabel(): bool
+    {
+        return $this->isBook()
+            && $this->requires_shipping
+            && $this->status === OrderStatus::Completed->value;
+    }
+
     /** หน้ารายละเอียดในหลังบ้าน ออเดอร์หนังสือกับสมัครเรียนแยกหน้ากัน */
     public function adminUrl(): string
     {
