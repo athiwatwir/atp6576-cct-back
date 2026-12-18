@@ -235,6 +235,9 @@
                         <th class="px-5 py-3 text-left text-xs font-medium text-gray-500">ออเดอร์</th>
                         <th class="px-5 py-3 text-left text-xs font-medium text-gray-500">ลูกค้า</th>
                         <th class="px-5 py-3 text-left text-xs font-medium text-gray-500">สถานะชำระ</th>
+                        <th class="px-5 py-3 text-left text-xs font-medium text-gray-500">ช่องทางชำระ</th>
+                        <th class="px-5 py-3 text-right text-xs font-medium text-gray-500">ส่วนลด</th>
+                        <th class="px-5 py-3 text-left text-xs font-medium text-gray-500">โปรโมชัน</th>
                         <th class="px-5 py-3 text-left text-xs font-medium text-gray-500">เวลา</th>
                         <th class="px-5 py-3 text-right text-xs font-medium text-gray-500">ยอด</th>
                         <th class="px-5 py-3 text-right text-xs font-medium text-gray-500">จัดการ</th>
@@ -242,13 +245,23 @@
                 </thead>
                 <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                     <template x-if="data && data.orders.length === 0">
-                        <tr><td colspan="6" class="px-5 py-10 text-center text-sm text-gray-500">ไม่มีออเดอร์ในช่วงนี้</td></tr>
+                        <tr><td colspan="9" class="px-5 py-10 text-center text-sm text-gray-500">ไม่มีออเดอร์ในช่วงนี้</td></tr>
                     </template>
                     <template x-for="order in data?.orders || []" :key="order.no">
                         <tr>
                             <td class="px-5 py-3"><a :href="order.url" class="text-sm font-medium text-brand-600 hover:underline dark:text-brand-400" x-text="order.no"></a></td>
                             <td class="px-5 py-3 text-sm text-gray-700 dark:text-gray-300" x-text="order.customer"></td>
                             <td class="px-5 py-3"><span class="inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium" :class="statusClass(order.status)" x-text="order.status_label"></span></td>
+                            <td class="px-5 py-3 text-sm text-gray-700 dark:text-gray-300" x-text="order.payment_method_label || '-'"></td>
+                            <td class="px-5 py-3 text-right text-sm" :class="(order.discount_amount || 0) > 0 ? 'font-medium text-success-600 dark:text-success-400' : 'text-gray-400'" x-text="order.discount || '-'"></td>
+                            <td class="px-5 py-3 text-sm">
+                                <template x-if="order.promotion && order.promotion !== '-'">
+                                    <code class="rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-700 dark:bg-white/10 dark:text-gray-300" x-text="order.promotion"></code>
+                                </template>
+                                <template x-if="!order.promotion || order.promotion === '-'">
+                                    <span class="text-gray-400">-</span>
+                                </template>
+                            </td>
                             <td class="px-5 py-3 text-sm text-gray-500" x-text="order.at"></td>
                             <td class="px-5 py-3 text-right text-sm font-medium text-gray-800 dark:text-white/90" x-text="order.amount"></td>
                             <td class="px-5 py-3">

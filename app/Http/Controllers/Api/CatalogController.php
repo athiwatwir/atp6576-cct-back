@@ -104,6 +104,7 @@ class CatalogController extends Controller
                 'category:id,name,slug,sort_order',
                 'subject:id,name,slug',
                 'instructor:id,name,slug',
+                'previewVideo',
                 'chapters' => fn ($query) => $query->orderBy('seq'),
                 'chapters.videos',
                 'chapters.documents',
@@ -149,6 +150,7 @@ class CatalogController extends Controller
         $curriculum = Curriculum::query()
             ->with([
                 'category:id,name,slug,sort_order',
+                'previewVideo',
                 'courses' => fn ($query) => $query
                     ->where('courses.status', 'published')
                     ->select('courses.id', 'courses.name', 'courses.slug', 'courses.thumbnail'),
@@ -172,7 +174,7 @@ class CatalogController extends Controller
 
         $exam = Assessment::query()
             ->forSale()
-            ->with('activePricePlans')
+            ->with(['activePricePlans', 'previewVideo'])
             ->withCount('questions')
             ->where('slug', $slug)
             ->first();
@@ -287,6 +289,7 @@ class CatalogController extends Controller
             'name' => $course->name,
             'short_description' => $course->short_description,
             'thumbnail_url' => $course->thumbnail_url,
+            'has_preview_video' => filled($course->preview_video_id),
             'price' => (float) $course->price,
             'sale_price' => $course->sale_price !== null ? (float) $course->sale_price : null,
             'effective_price' => $course->effective_price,
@@ -329,6 +332,7 @@ class CatalogController extends Controller
             'name' => $curriculum->name,
             'short_description' => $curriculum->short_description,
             'thumbnail_url' => $curriculum->thumbnail_url,
+            'has_preview_video' => filled($curriculum->preview_video_id),
             'price' => (float) $curriculum->price,
             'sale_price' => $curriculum->sale_price !== null ? (float) $curriculum->sale_price : null,
             'effective_price' => $curriculum->effective_price,
@@ -363,6 +367,7 @@ class CatalogController extends Controller
             'name' => $exam->title,
             'short_description' => null,
             'thumbnail_url' => $exam->thumbnail_url,
+            'has_preview_video' => filled($exam->preview_video_id),
             'price' => (float) $exam->price,
             'sale_price' => null,
             'effective_price' => $exam->effective_price,

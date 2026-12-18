@@ -118,6 +118,8 @@ async function directUpload(form, file, onProgress) {
         scope: form.dataset.uploadScope,
         course_id: form.dataset.courseId ? Number(form.dataset.courseId) : null,
         chapter_id: form.dataset.chapterId ? Number(form.dataset.chapterId) : null,
+        curriculum_id: form.dataset.curriculumId ? Number(form.dataset.curriculumId) : null,
+        assessment_id: form.dataset.assessmentId ? Number(form.dataset.assessmentId) : null,
         filename: file.name,
         size: file.size,
     });

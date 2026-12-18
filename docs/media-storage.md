@@ -79,7 +79,7 @@ documents/{course_id}/{chapter_id}/{uuid}.{ext}   # เอกสารบทเ�
 - ข้อมูลวิดีโอวิ่งผ่านเซิร์ฟเวอร์ Laravel ทุกไบต์ ต้องมี PHP-FPM worker พอสำหรับคนดูพร้อมกัน (แต่ละคนเปิดคำขอสั้นๆ ทีละ 2 MB) และคิดแบนด์วิดท์ขาออกของเซิร์ฟเวอร์ด้วย
 - `php artisan serve` รับทีละคำขอ ตอนดูวิดีโอใน dev คำขอ API อื่นจะรอคิว
 - ลายเซ็นผูกกับ URL เต็ม `APP_URL` ต้องตรงกับโดเมนและพอร์ตที่เรียกจริง ไม่อย่างนั้นได้ `403`
-- ถ้า bucket R2 ยังเปิดสาธารณะผ่าน custom domain (`R2_URL`) ให้ปิด path วิดีโอ (`courses/*/chapters/*/videos/*`, `videos/*`) ที่ Cloudflare ไม่อย่างนั้นคนที่รู้ path ยังโหลดตรงจาก CDN ได้
+- ถ้า bucket R2 ยังเปิดสาธารณะผ่าน custom domain (`R2_URL`) ให้ปิด path วิดีโอ (`courses/*/chapters/*/videos/*`, `courses/*/preview/*`, `videos/*`) ที่ Cloudflare ไม่อย่างนั้นคนที่รู้ path ยังโหลดตรงจาก CDN ได้
 | `MediaStorage::delete($path)` | ลบไฟล์ |
 
 ## ตัวอย่างการใช้งาน
@@ -117,7 +117,10 @@ Storage::disk(MediaStorage::disk())->put($path, $webp, [
 
 ขั้นตอน (`resources/js/video-upload.js`, `App\Support\DirectUpload`, `VideoUploadController`) ใช้กับเอกสารบทเรียนด้วย โดยส่ง `kind=document` (ดูหัวข้อเอกสารบทเรียน):
 
-1. `POST /video-uploads` ส่ง `scope` (`course` หรือ `standalone`), `course_id`, `chapter_id`, `filename`, `size` ระบบตรวจนามสกุล (mp4, webm, mov) และขนาด สร้าง multipart upload บน R2 ที่ key `.../{uuid}.{ext}` แล้วคืน `token`, `part_size`, `part_count` ถ้าไม่ได้ใช้ R2 คืน `{"direct": false}` และหน้าเว็บส่งไฟล์ผ่าน PHP แบบเดิม (สูงสุด 500MB)
+1. `POST /video-uploads` ส่ง `scope` (`course`, `standalone`, `preview`, `curriculum_preview`, หรือ `exam_preview`), `course_id` / `curriculum_id` / `assessment_id` ตาม scope, `chapter_id` (บังคับเมื่อ `course`), `filename`, `size` ระบบตรวจนามสกุล (mp4, webm, mov) และขนาด สร้าง multipart upload บน R2 ที่ key `.../{uuid}.{ext}` แล้วคืน `token`, `part_size`, `part_count` ถ้าไม่ได้ใช้ R2 คืน `{"direct": false}` และหน้าเว็บส่งไฟล์ผ่าน PHP แบบเดิม (สูงสุด 500MB)
+   - `preview` = วิดีโอแนะนำคอร์ส เก็บที่ `courses/{course_id}/preview/...` ผูกกับ `courses.preview_video_id` ผ่าน `POST /courses/{course}/preview-video`
+   - `curriculum_preview` = วิดีโอแนะนำหลักสูตร เก็บที่ `curriculums/{curriculum_id}/preview/...` ผูกกับ `curriculums.preview_video_id` ผ่าน `POST /curriculums/{curriculum}/preview-video`
+   - `exam_preview` = วิดีโอแนะนำข้อสอบขายแยก เก็บที่ `exams/{assessment_id}/preview/...` ผูกกับ `assessments.preview_video_id` ผ่าน `POST /exams/{assessment}/preview-video`
 2. `POST /video-uploads/{token}/sign` ขอ presigned URL ทีละไม่เกิน 50 part (อายุ 60 นาที ถ้าหมดอายุ R2 ตอบ 403 แล้วหน้าเว็บขอ URL ใหม่ให้เอง)
 3. เบราว์เซอร์ `PUT` แต่ละ part ขึ้น R2 พร้อมกัน 4 part part ที่ล้มเหลวลองใหม่ได้ 8 ครั้ง (รอ 1, 2, 4 ... สูงสุด 30 วินาที และรอให้กลับมาออนไลน์ก่อน) ไม่ต้องเริ่มทั้งไฟล์ใหม่
 4. `POST /video-uploads/{token}/complete` ส่ง ETag ทุก part ระบบรวมไฟล์ ตรวจขนาด และตรวจว่าเบราว์เซอร์เล่นได้ (ดูหัวข้อตรวจไฟล์วิดีโอด้านล่าง) ถ้าไม่ผ่าน ลบไฟล์ทิ้งและตอบ 422 พร้อมเหตุผล

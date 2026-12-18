@@ -7,7 +7,44 @@ $choiceLabels = ['ก', 'ข', 'ค', 'ง'];
 
 <style>[x-cloak] { display: none !important; }</style>
 
-<div x-data="{ showQuestionForm: false, editingQuestionId: null }">
+<div x-data="{
+        showQuestionForm: false,
+        editingQuestionId: null,
+        showPreviewUploadForm: false,
+        uploadingVideo: false,
+        uploadProgress: 0,
+        uploadStage: 'idle',
+        uploadVideoError: null,
+        playingVideo: false,
+        playingVideoUrl: null,
+        playingVideoTitle: null,
+        uploadVideo(event) {
+            window.uploadVideoForm(this, event);
+        },
+        openVideoPlayer(url, title) {
+            if (!url) return;
+            this.playingVideoUrl = url;
+            this.playingVideoTitle = title || 'วิดีโอ';
+            this.playingVideo = true;
+            this.$nextTick(() => {
+                const player = this.$refs.previewPlayer;
+                if (player) {
+                    player.load();
+                    player.play().catch(() => {});
+                }
+            });
+        },
+        closeVideoPlayer() {
+            const player = this.$refs.previewPlayer;
+            if (player) {
+                player.pause();
+                player.currentTime = 0;
+            }
+            this.playingVideo = false;
+            this.playingVideoUrl = null;
+            this.playingVideoTitle = null;
+        },
+    }">
     <x-common.page-breadcrumb pageTitle="{{ $exam->title }}" />
 
     @if (session('success'))
@@ -48,6 +85,16 @@ $choiceLabels = ['ก', 'ข', 'ค', 'ง'];
                         @if ($exam->description_image_url)
                             <img src="{{ $exam->description_image_url }}" alt="" class="mt-3 max-h-56 rounded-xl border border-gray-200 object-contain dark:border-gray-700" />
                         @endif
+                        <div class="mt-4">
+                            <x-videos.preview-panel
+                                :owner="$exam"
+                                :store-url="route('exams.preview-video.store', $exam)"
+                                :destroy-url="route('exams.preview-video.destroy', $exam)"
+                                upload-scope="exam_preview"
+                                entity-attr="data-assessment-id"
+                                :entity-id="$exam->id"
+                            />
+                        </div>
                     </div>
                 </div>
                 <div class="flex shrink-0 flex-wrap gap-2">
@@ -314,6 +361,23 @@ $choiceLabels = ['ก', 'ข', 'ค', 'ง'];
                     <button type="submit" class="bg-brand-500 hover:bg-brand-600 rounded-lg px-4 py-2.5 text-sm font-medium text-white">บันทึกคำถาม</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <div x-show="playingVideo" x-cloak @keydown.escape.window="if (playingVideo) closeVideoPlayer()" class="modal fixed inset-0 z-99999 flex items-center justify-center overflow-y-auto p-5" data-modal>
+        <div class="fixed inset-0 h-full w-full bg-gray-900/60" @click="closeVideoPlayer()"></div>
+        <div @click.stop class="relative w-full max-w-4xl overflow-hidden rounded-3xl bg-white shadow-theme-lg dark:bg-gray-900">
+            <div class="flex items-center justify-between gap-3 border-b border-gray-100 px-5 py-4 dark:border-gray-800 sm:px-6">
+                <h4 class="min-w-0 truncate text-base font-semibold text-gray-800 dark:text-white/90" x-text="playingVideoTitle"></h4>
+                <button type="button" @click="closeVideoPlayer()" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-400 hover:bg-gray-200 hover:text-gray-700 dark:bg-gray-800 dark:hover:bg-gray-700 dark:hover:text-white">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path fill-rule="evenodd" clip-rule="evenodd" d="M6.043 16.541a1 1 0 0 0 1.414 1.415L12 13.413l4.543 4.543a1 1 0 0 0 1.414-1.415L13.414 12l4.543-4.543a1 1 0 0 0-1.414-1.414L12 10.586 7.457 6.043A1 1 0 0 0 6.043 7.457L10.586 12l-4.543 4.541Z" fill="currentColor"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="bg-black">
+                <video x-ref="previewPlayer" :src="playingVideoUrl" controls playsinline preload="metadata" class="aspect-video max-h-[75vh] w-full bg-black"></video>
+            </div>
         </div>
     </div>
 </div>

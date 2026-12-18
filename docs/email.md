@@ -60,6 +60,9 @@ public function __construct(private MailService $mail) {}
 // แจ้งรหัสผ่านพนักงาน
 $this->mail->sendStaffPassword($user, 'TempPass@123');
 
+// ลืมรหัสผ่านหลังบ้าน (ลิงก์ไป /reset-password/{token})
+$this->mail->sendStaffForgotPassword($user, $resetUrl);
+
 // แจ้งเตือนทั่วไป
 $this->mail->sendStaffNotification(
     to: $user,
@@ -69,6 +72,17 @@ $this->mail->sendStaffNotification(
     actionText: 'เปิดออเดอร์',
 );
 ```
+
+### ลืมรหัสผ่านหลังบ้าน
+
+หน้า Sign In มีลิงก์ **ลืมรหัสผ่าน?** ไปที่ `/forgot-password`
+
+- ส่งอีเมลเฉพาะบัญชีที่ `active` และมี role `admin` หรือ `staff` (ไม่ส่งให้นักเรียน)
+- ใช้ `password_reset_tokens` เหมือนนักเรียน ลิงก์หมดอายุตาม `auth.passwords.users.expire` (ค่าเริ่มต้น 60 นาที)
+- ตอบข้อความสำเร็จแบบเดียวกันเสมอ ไม่ว่าจะมีอีเมลในระบบหรือไม่
+- ตั้งรหัสผ่านใหม่ที่ `/reset-password/{token}?email=...` แล้วกลับไปหน้า login
+- ส่งแบบ sync (ไม่เข้าคิว) ถ้า SMTP พังจะขึ้นข้อความ error บนฟอร์ม
+- ลิงก์ในอีเมลใช้ `APP_URL` — ถ้าเปิดหลังบ้านที่พอร์ต 8000 ต้องตั้ง `APP_URL=http://localhost:8000`
 
 ### แจ้งเตือนสมัครใหม่ / ออเดอร์ใหม่
 
@@ -172,11 +186,27 @@ $this->mail->sendNow(
 - **บัญชีที่ยังรอรับรหัสผ่านหลังชำระเงิน** (`credentials_pending_at`) สร้างรหัสใหม่ไม่ได้
 - **Activity Log:** ทุกครั้งที่เปิดดูบันทึกเป็น `student.password_viewed` ทุกครั้งที่สร้างใหม่บันทึกเป็น `student.password_reset` และไม่บันทึกตัวรหัสผ่าน
 
+## Email Log
+
+ทุกอีเมลที่ส่งผ่าน `MailService` ถูกบันทึกลงตาราง `email_logs`
+
+| สถานะ | ความหมาย |
+| --- | --- |
+| `queued` | เข้าคิวแล้ว รอ worker ส่ง |
+| `sent` | SMTP รับแล้ว |
+| `failed` | ส่งไม่สำเร็จ (เก็บข้อความ error) |
+
+หน้าหลังบ้าน: **System → Email Log** (`/email-logs`) กรองตามผู้รับ / หัวข้อ / สถานะ / กลุ่ม (staff|customer)  
+ดูรายละเอียดได้ที่ `/email-logs/{id}` รวม meta (รหัสผ่านถูกแทนด้วย `[redacted]`)
+
+อัปเดตสถานะ: `TemplatedMail::send()` ตั้ง `sent` / `failed` ตอนส่งจริง (รวมงานในคิว) และ `failed()` เมื่อ job ล้มเหลวหลัง retry
+
 ## ทดสอบ
 
 ```bash
 # layout พนักงาน
 php artisan mail:test you@gmail.com --audience=staff --type=password --sync
+php artisan mail:test you@gmail.com --audience=staff --type=forgot-password --sync
 php artisan mail:test you@gmail.com --audience=staff --type=notification --sync
 
 # layout ลูกค้า
@@ -192,10 +222,14 @@ php artisan mail:test you@gmail.com --audience=customer --type=announcement --sy
 ```text
 app/Services/Mail/MailService.php
 app/Mail/TemplatedMail.php
+app/Models/EmailLog.php
 app/Enums/MailAudience.php
+app/Enums/EmailLogStatus.php
+app/Http/Controllers/EmailLogController.php
 config/cct_mail.php
 resources/views/emails/layouts/staff.blade.php
 resources/views/emails/layouts/customer.blade.php
 resources/views/emails/staff/*
 resources/views/emails/customer/*
+resources/views/pages/email-logs/*
 ```

@@ -37,6 +37,11 @@ class SendTestMailCommand extends Command
                 actionText: 'เข้าสู่ระบบ',
                 queue: $queue,
             ),
+            [MailAudience::Staff, 'forgot-password'] => $mailService->sendStaffForgotPassword(
+                to: $email,
+                resetUrl: route('password.reset', ['token' => 'demo-token', 'email' => $email]),
+                queue: $queue,
+            ),
             [MailAudience::Customer, 'password'] => $mailService->sendCustomerPassword(
                 to: $email,
                 password: 'Student@123',

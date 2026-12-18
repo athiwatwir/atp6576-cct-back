@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\LogsActivity;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -25,6 +26,7 @@ class Assessment extends Model
         'description',
         'description_image',
         'thumbnail',
+        'preview_video_id',
         'type',
         'status',
         'duration_minutes',
@@ -50,6 +52,11 @@ class Assessment extends Model
     public function getEffectivePriceAttribute(): float
     {
         return (float) $this->price;
+    }
+
+    public function previewVideo(): BelongsTo
+    {
+        return $this->belongsTo(Video::class, 'preview_video_id');
     }
 
     public function pricePlans(): HasMany

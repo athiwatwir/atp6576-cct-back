@@ -103,6 +103,9 @@ class DirectUpload
         $directory = match (true) {
             $kind === 'document' => MediaStorage::documentDirectory((int) $target['course_id'], (int) $target['chapter_id']),
             $target['scope'] === 'course' => MediaStorage::courseVideoDirectory((int) $target['course_id'], (int) $target['chapter_id']),
+            $target['scope'] === 'preview' => MediaStorage::coursePreviewDirectory((int) $target['course_id']),
+            $target['scope'] === 'curriculum_preview' => MediaStorage::curriculumPreviewDirectory((int) $target['curriculum_id']),
+            $target['scope'] === 'exam_preview' => MediaStorage::examPreviewDirectory((int) $target['assessment_id']),
             default => MediaStorage::standaloneVideoDirectory(),
         };
         $key = $directory.'/'.Str::uuid()->toString().'.'.$extension;
@@ -260,7 +263,9 @@ class DirectUpload
 
         $sameTarget = $session['target']['scope'] === $target['scope']
             && (int) ($session['target']['course_id'] ?? 0) === (int) ($target['course_id'] ?? 0)
-            && (int) ($session['target']['chapter_id'] ?? 0) === (int) ($target['chapter_id'] ?? 0);
+            && (int) ($session['target']['chapter_id'] ?? 0) === (int) ($target['chapter_id'] ?? 0)
+            && (int) ($session['target']['curriculum_id'] ?? 0) === (int) ($target['curriculum_id'] ?? 0)
+            && (int) ($session['target']['assessment_id'] ?? 0) === (int) ($target['assessment_id'] ?? 0);
 
         if (! $sameTarget) {
             throw ValidationException::withMessages([$field => 'ไฟล์นี้อัปโหลดไว้สำหรับรายการอื่น']);

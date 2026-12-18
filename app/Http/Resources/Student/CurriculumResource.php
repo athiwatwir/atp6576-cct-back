@@ -24,6 +24,15 @@ class CurriculumResource extends JsonResource
             'short_description' => $this->short_description,
             'description' => $this->when($request->routeIs('api.curriculums.show'), $this->description),
             'thumbnail_url' => $this->thumbnail_url,
+            'has_preview_video' => filled($this->preview_video_id),
+            'preview_video' => $this->when(
+                $request->routeIs('api.curriculums.show'),
+                fn () => \App\Support\PreviewVideo::apiPayload(
+                    $this->previewVideo,
+                    $this->resource,
+                    ($id = auth('sanctum')->id()) ? (int) $id : null,
+                ),
+            ),
             'price' => (float) $this->price,
             'sale_price' => $this->sale_price !== null ? (float) $this->sale_price : null,
             'effective_price' => $this->effective_price,

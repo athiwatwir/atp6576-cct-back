@@ -2,8 +2,10 @@
 
 namespace App\Services\Mail;
 
+use App\Enums\EmailLogStatus;
 use App\Enums\MailAudience;
 use App\Mail\TemplatedMail;
+use App\Models\EmailLog;
 use App\Models\User;
 use Illuminate\Support\Facades\Mail;
 
@@ -24,7 +26,22 @@ class MailService
         bool $queue = true,
         array $attachments = [],
     ): void {
-        [$email, $name] = $this->resolveRecipient($to);
+        [$email, $name, $userId] = $this->resolveRecipient($to);
+
+        $log = EmailLog::query()->create([
+            'audience' => $audience,
+            'status' => EmailLogStatus::Queued,
+            'to_email' => $email,
+            'to_name' => $name,
+            'user_id' => $userId,
+            'subject' => $subject,
+            'view' => $view,
+            'mailer' => (string) config('mail.default'),
+            'from_address' => config('mail.from.address'),
+            'from_name' => config('mail.from.name'),
+            'queued' => $queue,
+            'meta' => $this->metaForLog($data, $attachments),
+        ]);
 
         $mailable = new TemplatedMail(
             audience: $audience,
@@ -40,6 +57,7 @@ class MailService
                 'mime' => $file['mime'],
                 'content' => base64_encode($file['data']),
             ], $attachments),
+            emailLogId: $log->id,
         );
 
         $pending = Mail::to($email, $name);
@@ -132,6 +150,25 @@ class MailService
                 'body' => $message,
                 'actionUrl' => $actionUrl,
                 'actionText' => $actionText,
+            ],
+            queue: $queue,
+        );
+    }
+
+    public function sendStaffForgotPassword(
+        User|string $to,
+        string $resetUrl,
+        int $expiresMinutes = 60,
+        bool $queue = true,
+    ): void {
+        $this->sendStaff(
+            to: $to,
+            subject: 'รีเซ็ตรหัสผ่านระบบหลังบ้าน',
+            view: 'emails.staff.forgot-password',
+            data: [
+                'actionUrl' => $resetUrl,
+                'actionText' => 'ตั้งรหัสผ่านใหม่',
+                'expiresMinutes' => $expiresMinutes,
             ],
             queue: $queue,
         );
@@ -312,14 +349,45 @@ class MailService
     }
 
     /**
-     * @return array{0: string, 1: string|null}
+     * @return array{0: string, 1: string|null, 2: int|null}
      */
     private function resolveRecipient(User|string $to): array
     {
         if ($to instanceof User) {
-            return [(string) $to->email, $to->name];
+            return [(string) $to->email, $to->name, $to->id];
         }
 
-        return [$to, null];
+        return [$to, null, null];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  list<array{name: string, mime: string, data: string}>  $attachments
+     * @return array<string, mixed>
+     */
+    private function metaForLog(array $data, array $attachments): array
+    {
+        $redacted = [];
+
+        foreach ($data as $key => $value) {
+            if ($key === 'password') {
+                $redacted[$key] = '[redacted]';
+
+                continue;
+            }
+
+            if (is_scalar($value) || $value === null) {
+                $redacted[$key] = is_string($value) ? mb_substr($value, 0, 2000) : $value;
+            }
+        }
+
+        if ($attachments !== []) {
+            $redacted['attachments'] = array_map(
+                fn (array $file) => $file['name'],
+                $attachments,
+            );
+        }
+
+        return $redacted;
     }
 }

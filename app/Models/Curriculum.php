@@ -36,6 +36,7 @@ class Curriculum extends Model
         'short_description',
         'description',
         'thumbnail',
+        'preview_video_id',
         'price',
         'sale_price',
         'status',
@@ -57,6 +58,11 @@ class Curriculum extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    public function previewVideo(): BelongsTo
+    {
+        return $this->belongsTo(Video::class, 'preview_video_id');
     }
 
     public function courses(): BelongsToMany

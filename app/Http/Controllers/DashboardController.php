@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\EnrollmentStatus;
+use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Models\Course;
 use App\Models\Enrollment;
@@ -113,18 +114,33 @@ class DashboardController extends Controller
         $orderCount = (clone $ordersInRange)->count();
 
         $orders = (clone $ordersInRange)
-            ->with('user:id,name')
+            ->with([
+                'user:id,name',
+                'coupon:id,code',
+                'latestPayment' => fn ($query) => $query->select([
+                    'payments.id',
+                    'payments.order_id',
+                    'payments.payment_method',
+                ]),
+            ])
             ->latest('id')
             ->limit(8)
             ->get()
             ->map(function (Order $order) {
                 $status = PaymentStatus::tryFrom((string) $order->payment_status);
+                $method = PaymentMethod::tryFrom((string) ($order->latestPayment?->payment_method ?? ''));
+                $discount = (float) $order->discount_amount;
 
                 return [
                     'no' => $order->order_no,
                     'customer' => $order->user?->name ?: '-',
                     'status' => $order->payment_status,
                     'status_label' => $status?->label() ?? $order->payment_status,
+                    'payment_method' => $method?->value,
+                    'payment_method_label' => $method?->label() ?? '-',
+                    'discount' => $discount > 0 ? '-'.$this->money($discount) : '-',
+                    'discount_amount' => $discount,
+                    'promotion' => $order->coupon?->code ?: '-',
                     'amount' => $this->money($order->total_amount),
                     'at' => $order->created_at?->timezone(self::TIMEZONE)->format('d/m/Y H:i'),
                     'url' => $order->adminUrl(),

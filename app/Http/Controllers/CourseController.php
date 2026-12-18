@@ -108,6 +108,7 @@ class CourseController extends Controller
             'category',
             'subject',
             'instructor',
+            'previewVideo',
             'chapters' => fn($query) => $query->orderBy('seq')->orderBy('id'),
             'chapters.videos',
             'chapters.documents',

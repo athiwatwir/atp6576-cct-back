@@ -4,6 +4,8 @@ use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\BannerController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\NewPasswordController;
+use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\CourseAssessmentController;
 use App\Http\Controllers\CourseAssessmentQuestionController;
@@ -12,8 +14,12 @@ use App\Http\Controllers\CourseChapterDocumentController;
 use App\Http\Controllers\CourseChapterVideoController;
 use App\Http\Controllers\CouponController;
 use App\Http\Controllers\CourseController;
+use App\Http\Controllers\CoursePreviewVideoController;
+use App\Http\Controllers\CurriculumPreviewVideoController;
+use App\Http\Controllers\ExamPreviewVideoController;
 use App\Http\Controllers\CurriculumController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EmailLogController;
 use App\Http\Controllers\EnrollmentOrderController;
 use App\Http\Controllers\ExamController;
 use App\Http\Controllers\ExamQuestionController;
@@ -62,6 +68,15 @@ Route::get('receipts/{receipt}/download', [ReceiptController::class, 'signed'])
 Route::middleware('guest')->group(function () {
     Route::get('login', [AuthenticatedSessionController::class, 'create'])->name('login');
     Route::post('login', [AuthenticatedSessionController::class, 'store']);
+
+    Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])->name('password.request');
+    Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])
+        ->middleware('throttle:6,1')
+        ->name('password.email');
+    Route::get('reset-password/{token}', [NewPasswordController::class, 'create'])->name('password.reset');
+    Route::post('reset-password', [NewPasswordController::class, 'store'])
+        ->middleware('throttle:6,1')
+        ->name('password.store');
 });
 
 Route::middleware(['auth', 'backend'])->group(function () {
@@ -72,6 +87,8 @@ Route::middleware(['auth', 'backend'])->group(function () {
 
     Route::get('audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
     Route::get('audit-logs/{auditLog}', [AuditLogController::class, 'show'])->name('audit-logs.show');
+    Route::get('email-logs', [EmailLogController::class, 'index'])->name('email-logs.index');
+    Route::get('email-logs/{emailLog}', [EmailLogController::class, 'show'])->name('email-logs.show');
     Route::get('video-ratings', [VideoRatingController::class, 'index'])->name('video-ratings.index');
 
     Route::resource('users', UserController::class)->except(['show']);
@@ -93,6 +110,12 @@ Route::middleware(['auth', 'backend'])->group(function () {
     Route::put('courses/{course}/status', [CourseController::class, 'updateStatus'])->name('courses.status');
     Route::get('courses/{course}/deletion-summary', [CourseController::class, 'deletionSummary'])->name('courses.deletion-summary');
     Route::post('courses/{course}/delete-step', [CourseController::class, 'deleteStep'])->name('courses.delete-step');
+    Route::post('courses/{course}/preview-video', [CoursePreviewVideoController::class, 'store'])->name('courses.preview-video.store');
+    Route::delete('courses/{course}/preview-video', [CoursePreviewVideoController::class, 'destroy'])->name('courses.preview-video.destroy');
+    Route::post('curriculums/{curriculum}/preview-video', [CurriculumPreviewVideoController::class, 'store'])->name('curriculums.preview-video.store');
+    Route::delete('curriculums/{curriculum}/preview-video', [CurriculumPreviewVideoController::class, 'destroy'])->name('curriculums.preview-video.destroy');
+    Route::post('exams/{assessment}/preview-video', [ExamPreviewVideoController::class, 'store'])->name('exams.preview-video.store');
+    Route::delete('exams/{assessment}/preview-video', [ExamPreviewVideoController::class, 'destroy'])->name('exams.preview-video.destroy');
 
     Route::resource('exams', ExamController::class)->parameters(['exams' => 'assessment']);
     Route::post('exams/{assessment}/questions', [ExamQuestionController::class, 'store'])->name('exams.questions.store');

@@ -124,7 +124,7 @@ composer run dev
 | [payments.md](docs/payments.md) | การชำระเงิน / gateway |
 | [orders.md](docs/orders.md) | ออเดอร์ หนังสือ / สมัครเรียน / ใบปะหน้า |
 | [media-storage.md](docs/media-storage.md) | R2, รูป, วิดีโอ |
-| [email.md](docs/email.md) | ระบบอีเมล |
+| [email.md](docs/email.md) | ระบบอีเมล / Email Log |
 | [receipts.md](docs/receipts.md) | ใบเสร็จ |
 | [coupons.md](docs/coupons.md) | คูปอง |
 | [curriculums.md](docs/curriculums.md) | หลักสูตร |

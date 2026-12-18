@@ -105,6 +105,85 @@ class MediaStorage
         return self::courseVideoDirectory($courseId, $chapterId)."/{$videoId}.{$ext}";
     }
 
+    /** วิดีโอแนะนำคอร์ส: courses/{course_id}/preview */
+    public static function coursePreviewDirectory(int $courseId): string
+    {
+        return "courses/{$courseId}/preview";
+    }
+
+    public static function coursePreviewPath(int $courseId, int $videoId, string $extension): string
+    {
+        $ext = strtolower(ltrim($extension, '.')) ?: 'mp4';
+
+        return self::coursePreviewDirectory($courseId)."/{$videoId}.{$ext}";
+    }
+
+    public static function storeCoursePreviewVideo(UploadedFile $file, int $courseId, int $videoId): string
+    {
+        $extension = $file->getClientOriginalExtension() ?: $file->extension() ?: 'mp4';
+        $path = self::coursePreviewPath($courseId, $videoId, $extension);
+
+        $file->storeAs(
+            self::coursePreviewDirectory($courseId),
+            basename($path),
+            self::writeOptions()
+        );
+
+        return $path;
+    }
+
+    public static function curriculumPreviewDirectory(int $curriculumId): string
+    {
+        return "curriculums/{$curriculumId}/preview";
+    }
+
+    public static function curriculumPreviewPath(int $curriculumId, int $videoId, string $extension): string
+    {
+        $ext = strtolower(ltrim($extension, '.')) ?: 'mp4';
+
+        return self::curriculumPreviewDirectory($curriculumId)."/{$videoId}.{$ext}";
+    }
+
+    public static function storeCurriculumPreviewVideo(UploadedFile $file, int $curriculumId, int $videoId): string
+    {
+        $extension = $file->getClientOriginalExtension() ?: $file->extension() ?: 'mp4';
+        $path = self::curriculumPreviewPath($curriculumId, $videoId, $extension);
+
+        $file->storeAs(
+            self::curriculumPreviewDirectory($curriculumId),
+            basename($path),
+            self::writeOptions()
+        );
+
+        return $path;
+    }
+
+    public static function examPreviewDirectory(int $assessmentId): string
+    {
+        return "exams/{$assessmentId}/preview";
+    }
+
+    public static function examPreviewPath(int $assessmentId, int $videoId, string $extension): string
+    {
+        $ext = strtolower(ltrim($extension, '.')) ?: 'mp4';
+
+        return self::examPreviewDirectory($assessmentId)."/{$videoId}.{$ext}";
+    }
+
+    public static function storeExamPreviewVideo(UploadedFile $file, int $assessmentId, int $videoId): string
+    {
+        $extension = $file->getClientOriginalExtension() ?: $file->extension() ?: 'mp4';
+        $path = self::examPreviewPath($assessmentId, $videoId, $extension);
+
+        $file->storeAs(
+            self::examPreviewDirectory($assessmentId),
+            basename($path),
+            self::writeOptions()
+        );
+
+        return $path;
+    }
+
     public static function documentDirectory(int $courseId, int $chapterId): string
     {
         return "documents/{$courseId}/{$chapterId}";

@@ -63,6 +63,14 @@ The admin course list (`/courses`) shows courses by `sort_order` and then `id`, 
 
 `courses.status`: `draft` / `published` / `tfh` / `inactive` (`Course::STATUSES`)
 
+`preview_video_id` (nullable) ชี้ไป `videos.id` เป็นวิดีโอแนะนำ มีหรือไม่มีก็ได้ ดูได้ใน Student API โดยไม่ต้องซื้อ (`preview_video` / `has_preview_video` ใน `docs/student-api.md`)
+
+| ตาราง | ที่เก็บไฟล์ R2 | หน้าแอดมิน |
+|------|----------------|------------|
+| `courses.preview_video_id` | `courses/{id}/preview/...` | หน้ารายละเอียดวิชา |
+| `curriculums.preview_video_id` | `curriculums/{id}/preview/...` | หน้ารายละเอียดหลักสูตร |
+| `assessments.preview_video_id` | `exams/{id}/preview/...` | หน้ารายละเอียดข้อสอบขายแยก |
+
 - `published`: shown in the student API and sellable from both the storefront and the admin.
 - `tfh`: sellable only from the admin (create order on the student page, `StudentPurchase`). The student API hides it from everyone except students who hold an active enrollment for it (`Course::scopeLearnableBy()`):
   - It does not appear in the catalog, curriculum detail, or articles.
@@ -305,6 +313,24 @@ Article SEO fields on `contents` (nullable, used when `type = article`):
 | `admin_notification_emails` | อีเมลรับแจ้งเตือนสมัครใหม่/ออเดอร์ใหม่ เก็บเป็นข้อความหลายบรรทัด อ่านผ่าน `App\Support\SystemSettings` |
 
 หน้าจัดการ: `/settings/system`
+
+### Email logs
+
+ตาราง `email_logs` บันทึกทุกอีเมลที่ส่งผ่าน `App\Services\Mail\MailService`
+
+| Column | Notes |
+|--------|--------|
+| `audience` | `staff` / `customer` |
+| `status` | `queued` / `sent` / `failed` |
+| `to_email` / `to_name` | ผู้รับ |
+| `user_id` | ผูกบัญชีถ้าส่งถึง `User` |
+| `subject` / `view` | หัวข้อและ template |
+| `queued` | true = เข้าคิว, false = sync |
+| `error` | ข้อความ error เมื่อส่งไม่สำเร็จ |
+| `meta` | JSON ข้อมูลเสริม (รหัสผ่านถูกแทน `[redacted]`) |
+| `sent_at` / `failed_at` | เวลาอัปเดตสถานะ |
+
+หน้าดู: **System → Email Log** (`/email-logs`) ดูรายละเอียดที่ `docs/email.md`
 
 ### Testimonials (admin reviews for storefront)
 

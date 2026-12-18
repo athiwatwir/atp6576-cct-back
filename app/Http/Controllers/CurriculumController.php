@@ -15,6 +15,7 @@ use App\Models\Video;
 use App\Support\Audit;
 use App\Support\CourseVideoUpload;
 use App\Support\MediaStorage;
+use App\Support\PreviewVideo;
 use App\Support\PricePlans;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\JsonResponse;
@@ -96,7 +97,7 @@ class CurriculumController extends Controller
 
     public function show(Curriculum $curriculum): View
     {
-        $curriculum->load(['category', 'pricePlans'])->loadCount([
+        $curriculum->load(['category', 'pricePlans', 'previewVideo'])->loadCount([
             'courses',
             'chapters',
             'videos',
@@ -293,6 +294,7 @@ class CurriculumController extends Controller
 
     public function destroy(Curriculum $curriculum): RedirectResponse
     {
+        PreviewVideo::clear($curriculum);
         MediaStorage::delete($curriculum->thumbnail);
         $curriculum->delete();
 

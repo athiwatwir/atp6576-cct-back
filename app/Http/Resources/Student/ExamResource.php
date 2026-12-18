@@ -25,6 +25,15 @@ class ExamResource extends JsonResource
             'description' => $this->description,
             'description_image_url' => $this->description_image_url,
             'thumbnail_url' => $this->thumbnail_url,
+            'has_preview_video' => filled($this->preview_video_id),
+            'preview_video' => $this->when(
+                $request->routeIs('api.exams.show'),
+                fn () => \App\Support\PreviewVideo::apiPayload(
+                    $this->previewVideo,
+                    $this->resource,
+                    ($id = auth('sanctum')->id()) ? (int) $id : null,
+                ),
+            ),
             'price' => (float) $this->price,
             'sale_price' => null,
             'effective_price' => $this->effective_price,

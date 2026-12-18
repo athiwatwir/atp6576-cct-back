@@ -8,6 +8,7 @@ use App\Models\Assessment;
 use App\Models\Question;
 use App\Support\DocumentSequence;
 use App\Support\MediaStorage;
+use App\Support\PreviewVideo;
 use App\Support\PricePlans;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -105,7 +106,7 @@ class ExamController extends Controller
     {
         $this->ensureIndependentExam($assessment);
 
-        $assessment->load(['questions.choices', 'pricePlans']);
+        $assessment->load(['questions.choices', 'pricePlans', 'previewVideo']);
 
         return view('pages.exams.show', [
             'title' => $assessment->title,
@@ -197,6 +198,7 @@ class ExamController extends Controller
     {
         $this->ensureIndependentExam($assessment);
 
+        PreviewVideo::clear($assessment);
         MediaStorage::delete($assessment->thumbnail);
         MediaStorage::delete($assessment->description_image);
 

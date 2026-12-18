@@ -30,7 +30,7 @@
 | `resources/views/pages/audit-logs/*` | UI |
 | `database/migrations/2026_09_26_151905_enhance_audit_logs_table.php` | คอลัมน์เสริม |
 
-เมนู: **ภาพรวม → Activity Log** (`/audit-logs`)
+เมนู: **System → Activity Log** (`/audit-logs`)
 
 ## วิธีใช้งาน
 

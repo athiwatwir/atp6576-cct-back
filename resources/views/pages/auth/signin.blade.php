@@ -15,6 +15,12 @@
                         </p>
                     </div>
 
+                    @if (session('status'))
+                    <div class="mb-5 rounded-lg border border-success-200 bg-success-50 px-4 py-3 text-sm text-success-700 dark:border-success-500/30 dark:bg-success-500/10 dark:text-success-400">
+                        {{ session('status') }}
+                    </div>
+                    @endif
+
                     @if ($errors->any())
                     <div class="mb-5 rounded-lg border border-error-200 bg-error-50 px-4 py-3 text-sm text-error-600 dark:border-error-500/30 dark:bg-error-500/10 dark:text-error-400">
                         {{ $errors->first() }}
@@ -32,9 +38,14 @@
                             </div>
 
                             <div>
-                                <label for="password" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                                    Password<span class="text-error-500">*</span>
-                                </label>
+                                <div class="mb-1.5 flex items-center justify-between">
+                                    <label for="password" class="block text-sm font-medium text-gray-700 dark:text-gray-400">
+                                        Password<span class="text-error-500">*</span>
+                                    </label>
+                                    <a href="{{ route('password.request') }}" class="text-sm text-brand-500 hover:text-brand-600 dark:text-brand-400">
+                                        ลืมรหัสผ่าน?
+                                    </a>
+                                </div>
                                 <div x-data="{ showPassword: false }" class="relative">
                                     <input :type="showPassword ? 'text' : 'password'" id="password" name="password" placeholder="Enter your password" required autocomplete="current-password" class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent py-2.5 pr-11 pl-4 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30" />
                                     <span @click="showPassword = !showPassword" class="absolute top-1/2 right-4 z-30 -translate-y-1/2 cursor-pointer text-gray-500 dark:text-gray-400">

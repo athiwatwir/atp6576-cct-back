@@ -185,7 +185,14 @@ class CourseDeletion
             }
 
             if ($course->preview_video_id) {
+                $preview = $course->previewVideo;
                 $course->update(['preview_video_id' => null]);
+                if ($preview && ! $preview->chapters()->exists() && ! $preview->previewCourses()->exists()) {
+                    MediaStorage::delete($preview->storage_key);
+                    MediaStorage::delete($preview->thumbnail);
+                    $preview->delete();
+                    $deleted++;
+                }
             }
         });
 

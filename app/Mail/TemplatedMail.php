@@ -3,13 +3,17 @@
 namespace App\Mail;
 
 use App\Enums\MailAudience;
+use App\Models\EmailLog;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Mail\Factory as MailFactory;
+use Illuminate\Contracts\Mail\Mailer as MailerContract;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
+use Throwable;
 
 class TemplatedMail extends Mailable
 {
@@ -26,6 +30,7 @@ class TemplatedMail extends Mailable
         public readonly array $data = [],
         public readonly ?string $recipientName = null,
         public readonly array $files = [],
+        public readonly ?int $emailLogId = null,
     ) {}
 
     public function envelope(): Envelope
@@ -63,5 +68,37 @@ class TemplatedMail extends Mailable
             fn (array $file) => Attachment::fromData(fn () => base64_decode($file['content']), $file['name'])->withMime($file['mime']),
             $this->files,
         );
+    }
+
+    /**
+     * @param  MailFactory|MailerContract  $mailer
+     * @return mixed
+     */
+    public function send($mailer)
+    {
+        try {
+            $result = parent::send($mailer);
+            $this->emailLog()?->markSent();
+
+            return $result;
+        } catch (Throwable $exception) {
+            $this->emailLog()?->markFailed($exception->getMessage());
+
+            throw $exception;
+        }
+    }
+
+    public function failed(?Throwable $exception = null): void
+    {
+        $this->emailLog()?->markFailed($exception?->getMessage() ?: 'ส่งอีเมลไม่สำเร็จ');
+    }
+
+    private function emailLog(): ?EmailLog
+    {
+        if (! $this->emailLogId) {
+            return null;
+        }
+
+        return EmailLog::query()->find($this->emailLogId);
     }
 }

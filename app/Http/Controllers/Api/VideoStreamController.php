@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\Video;
 use App\Support\MediaStorage;
+use App\Support\PreviewVideo;
 use App\Support\VideoAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -41,7 +42,29 @@ class VideoStreamController extends Controller
             abort(403);
         }
 
-        $key = (string) $video->storage_key;
+        return $this->stream($request, (string) $video->storage_key);
+    }
+
+    /**
+     * วิดีโอแนะนำคอร์ส / หลักสูตร / ข้อสอบ — ดูได้โดยไม่ต้องซื้อ
+     */
+    public function preview(Request $request, Video $video): Response
+    {
+        $this->assertPlayerRequest($request);
+
+        $type = (string) $request->query('type');
+        $entityId = (int) $request->query('e');
+        $owner = PreviewVideo::resolveOwner($type, $entityId);
+
+        if (! $owner || ! PreviewVideo::owns($owner, $video)) {
+            abort(404);
+        }
+
+        return $this->stream($request, (string) $video->storage_key);
+    }
+
+    private function stream(Request $request, string $key): Response
+    {
         if ($key === '' || str_starts_with($key, 'http://') || str_starts_with($key, 'https://')) {
             abort(404);
         }

@@ -26,6 +26,11 @@ Route::get('v1/stream/videos/{video}', [VideoStreamController::class, 'show'])
     ->whereNumber('video')
     ->name('api.videos.stream');
 
+Route::get('v1/stream/preview-videos/{video}', [VideoStreamController::class, 'preview'])
+    ->middleware(['signed', 'throttle:900,1,preview-video-stream'])
+    ->whereNumber('video')
+    ->name('api.preview-videos.stream');
+
 Route::prefix('v1/payments')->middleware('throttle:120,1')->group(function () {
     Route::post('kgp/notify', [PaymentWebhookController::class, 'kgp'])->name('api.payments.kgp.notify');
     Route::post('kgp/refund-notify', [PaymentWebhookController::class, 'kgpRefund'])->name('api.payments.kgp.refund-notify');

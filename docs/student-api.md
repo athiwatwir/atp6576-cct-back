@@ -476,6 +476,7 @@ await api('/profile', { method: 'POST', body: form })
       "name": "วิชาฟิสิกส์",
       "short_description": "สรุปเนื้อหา",
       "thumbnail_url": "https://...",
+      "has_preview_video": true,
       "price": 1500,
       "sale_price": 990,
       "effective_price": 990,
@@ -502,6 +503,7 @@ await api('/profile', { method: 'POST', body: form })
       "name": "แพ็กเกจฟิสิกส์",
       "short_description": null,
       "thumbnail_url": null,
+      "has_preview_video": false,
       "price": 2500,
       "sale_price": null,
       "effective_price": 2500,
@@ -527,6 +529,7 @@ await api('/profile', { method: 'POST', body: form })
       "name": "ข้อสอบฟิสิกส์",
       "short_description": null,
       "thumbnail_url": null,
+      "has_preview_video": true,
       "price": 490,
       "sale_price": null,
       "effective_price": 490,
@@ -562,6 +565,13 @@ await api('/profile', { method: 'POST', body: form })
   "short_description": "สรุปเนื้อหา",
   "description": "มีเฉพาะหน้ารายละเอียด",
   "thumbnail_url": "https://...",
+  "has_preview_video": true,
+  "preview_video": {
+    "id": 88,
+    "title": "วิดีโอแนะนำ · วิชาฟิสิกส์",
+    "duration_seconds": 95,
+    "video_url": "https://api.example.com/api/v1/stream/preview-videos/88?type=course&e=3&expires=1792986704&u=0&signature=..."
+  },
   "price": 1500,
   "sale_price": 990,
   "effective_price": 990,
@@ -633,6 +643,9 @@ await api('/profile', { method: 'POST', body: form })
 ราคาที่ต้องจ่ายคือ `effective_price` ของแพ็กเกจที่เลือกใน `price_plans` ถ้าแพ็กเกจมี `sale_price` มากกว่า 0 ระบบใช้ราคานั้น ไม่เช่นนั้นใช้ `price` ส่วน `effective_price` ระดับวิชาคือราคาเริ่มต้น
 
 `chapters` และ `exams` มีเฉพาะหน้ารายละเอียด `video_url` ส่งเมื่อซื้อวิชาแล้วและสิทธิ์ยังไม่หมดอายุ หรือเมื่อ `is_trial_available` เป็นจริงและคลิปนั้นเปิดทดลองเรียน มิฉะนั้นเป็น `null`
+
+`has_preview_video` มีในรายการและหน้ารายละเอียด บอกว่ามีวิดีโอแนะนำหรือไม่ (`courses.preview_video_id` / `curriculums.preview_video_id` / `assessments.preview_video_id`)  
+`preview_video` มีเฉพาะหน้ารายละเอียด (`GET /courses/{slug}`, `GET /curriculums/{slug}`, `GET /exams/{slug}`) เป็น `null` เมื่อยังไม่มีไฟล์ ดูได้โดยไม่ต้องซื้อ/ล็อกอิน (`video_url` สตรีมผ่าน `GET /api/v1/stream/preview-videos/{video}` ที่ลงลายเซ็นแล้ว พร้อม `type` = `course` | `curriculum` | `exam` และ `e` = id ของเจ้าของ)
 
 เวลาทดลองเรียนของคลิป
 
@@ -719,9 +732,11 @@ await api('/profile', { method: 'POST', body: form })
 
 ### GET `/curriculums/{slug}`
 
-ฟิลด์ราคา `price_plans`, `purchased`, `access_expires_at` และรูปเหมือนวิชา และมี `item_type` เป็น `curriculum` ซื้อหลักสูตรแล้ว วิชาและข้อสอบในหลักสูตรได้สิทธิ์ตามระยะเวลาของแพ็กเกจหลักสูตร หน้ารายละเอียดมี `courses` เป็นชื่อวิชาที่เผยแพร่แล้วในหลักสูตรนั้น แพ็กเกจหลักสูตรไม่มีหนังสือ หนังสือซื้อแยกผ่าน `/books`
+ฟิลด์ราคา `price_plans`, `purchased`, `access_expires_at` และรูปเหมือนวิชา และมี `item_type` เป็น `curriculum` ซื้อหลักสูตรแล้ว วิชาและข้อสอบในหลักสูตรได้สิทธิ์ตามระยะเวลาของแพ็กเกจหลักสูตร หน้ารายละเอียดมี `courses` เป็นชื่อวิชาที่เผยแพร่แล้วในหลักสูตรนั้น แพ็กเกจหลักสูตรไม่มีหนังสือ หนังสือซื้อแยกผ่าน `/books` มี `has_preview_video` ในรายการและหน้ารายละเอียด และ `preview_video` เฉพาะหน้ารายละเอียด (รูปแบบเดียวกับวิชา ดูได้โดยไม่ต้องซื้อ)
 
 ```json
+"has_preview_video": false,
+"preview_video": null,
 "courses": [
   { "id": 3, "name": "วิชาฟิสิกส์", "slug": "physics", "thumbnail_url": null }
 ]
@@ -729,7 +744,7 @@ await api('/profile', { method: 'POST', body: form })
 
 ### GET `/exams/{slug}`
 
-รายละเอียดข้อสอบขายแยก ไม่มีคำถาม
+รายละเอียดข้อสอบขายแยก ไม่มีคำถาม มี `has_preview_video` ในรายการและหน้ารายละเอียด และ `preview_video` เฉพาะหน้ารายละเอียด (รูปแบบเดียวกับวิชา ดูได้โดยไม่ต้องซื้อ)
 
 ```json
 {
@@ -741,6 +756,13 @@ await api('/profile', { method: 'POST', body: form })
   "description": "แนวข้อสอบกลางภาค",
   "description_image_url": null,
   "thumbnail_url": null,
+  "has_preview_video": true,
+  "preview_video": {
+    "id": 91,
+    "title": "วิดีโอแนะนำข้อสอบ · ข้อสอบฟิสิกส์",
+    "duration_seconds": 60,
+    "video_url": "https://api.example.com/api/v1/stream/preview-videos/91?type=exam&e=9&expires=...&u=0&signature=..."
+  },
   "price": 490,
   "sale_price": null,
   "effective_price": 490,

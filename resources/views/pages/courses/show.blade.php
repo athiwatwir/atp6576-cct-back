@@ -53,6 +53,7 @@ $btn = [
         selectedAssessment: {{ $selectedAssessment?->id ?? 'null' }},
         showChapterForm: false,
         showVideoForm: false,
+        showPreviewUploadForm: false,
         showDocumentForm: {{ old('_form') === 'document' && $errors->any() ? 'true' : 'false' }},
         showQuizForm: false,
         showExamForm: false,
@@ -284,6 +285,17 @@ $btn = [
                                             </p>
                                         </div>
                                     </div>
+                                </div>
+
+                                <div class="mt-4">
+                                    <x-videos.preview-panel
+                                        :owner="$course"
+                                        :store-url="route('courses.preview-video.store', $course)"
+                                        :destroy-url="route('courses.preview-video.destroy', $course)"
+                                        upload-scope="preview"
+                                        entity-attr="data-course-id"
+                                        :entity-id="$course->id"
+                                    />
                                 </div>
                             </div>
                         </div>
