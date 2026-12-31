@@ -124,6 +124,7 @@ composer run dev
 | [payments.md](docs/payments.md) | การชำระเงิน / gateway |
 | [orders.md](docs/orders.md) | ออเดอร์ หนังสือ / สมัครเรียน / ใบปะหน้า |
 | [media-storage.md](docs/media-storage.md) | R2, รูป, วิดีโอ |
+| [video-worker.md](docs/video-worker.md) | ส่งวิดีโอผ่าน Cloudflare Worker |
 | [email.md](docs/email.md) | ระบบอีเมล / Email Log |
 | [receipts.md](docs/receipts.md) | ใบเสร็จ |
 | [coupons.md](docs/coupons.md) | คูปอง |

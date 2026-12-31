@@ -74,9 +74,10 @@ documents/{course_id}/{chapter_id}/{uuid}.{ext}   # เอกสารบทเ�
 
 ### วิดีโอบทเรียนใน Student API
 
-วิดีโอบทเรียนไม่ส่งลิงก์ R2 หรือ CDN ให้เว็บนักเรียน `Video::streamUrl($courseId, $userId)` สร้างลิงก์ลงลายเซ็นไปที่ `GET /api/v1/stream/videos/{video}` (`VideoStreamController`) ซึ่งตรวจสิทธิ์ (`App\Support\VideoAccess`) และ `Sec-Fetch-Dest: video` ทุกคำขอ แล้วอ่านไฟล์จาก R2 ทีละช่วงไม่เกิน 2 MB ส่งต่อให้ตัวเล่น รายละเอียดดู `docs/student-api.md`
+วิดีโอบทเรียนไม่ส่งลิงก์ R2 หรือ CDN ให้เว็บนักเรียน `Video::streamUrl($courseId, $userId)` สร้างลิงก์ลงลายเซ็นไปที่ `GET /api/v1/stream/videos/{video}` (`VideoStreamController`) ซึ่งตรวจสิทธิ์ (`App\Support\VideoAccess`) และ `Sec-Fetch-Dest: video` ทุกคำขอ แล้วอ่านไฟล์จาก R2 ทีละช่วงไม่เกิน 8 MB (`MEDIA_VIDEO_STREAM_CHUNK_MB`) ส่งต่อให้ตัวเล่น รายละเอียดดู `docs/student-api.md`
 
-- ข้อมูลวิดีโอวิ่งผ่านเซิร์ฟเวอร์ Laravel ทุกไบต์ ต้องมี PHP-FPM worker พอสำหรับคนดูพร้อมกัน (แต่ละคนเปิดคำขอสั้นๆ ทีละ 2 MB) และคิดแบนด์วิดท์ขาออกของเซิร์ฟเวอร์ด้วย
+- ถ้าตั้ง `VIDEO_WORKER_URL` ลิงก์วิดีโอจะชี้ไป Cloudflare Worker แทน และไม่ผ่าน Laravel ดู [video-worker.md](video-worker.md) ข้อด้านล่างใช้เมื่อไม่ได้เปิด Worker
+- ข้อมูลวิดีโอวิ่งผ่านเซิร์ฟเวอร์ Laravel ทุกไบต์ ต้องมี PHP-FPM worker พอสำหรับคนดูพร้อมกัน (แต่ละคนเปิดคำขอสั้นๆ ทีละ 8 MB) และคิดแบนด์วิดท์ขาออกของเซิร์ฟเวอร์ด้วย
 - `php artisan serve` รับทีละคำขอ ตอนดูวิดีโอใน dev คำขอ API อื่นจะรอคิว
 - ลายเซ็นผูกกับ URL เต็ม `APP_URL` ต้องตรงกับโดเมนและพอร์ตที่เรียกจริง ไม่อย่างนั้นได้ `403`
 - ถ้า bucket R2 ยังเปิดสาธารณะผ่าน custom domain (`R2_URL`) ให้ปิด path วิดีโอ (`courses/*/chapters/*/videos/*`, `courses/*/preview/*`, `videos/*`) ที่ Cloudflare ไม่อย่างนั้นคนที่รู้ path ยังโหลดตรงจาก CDN ได้
@@ -134,6 +135,7 @@ Storage::disk(MediaStorage::disk())->put($path, $webp, [
 ```env
 MEDIA_VIDEO_MAX_MB=5120          # ขนาดสูงสุด (5GB)
 MEDIA_VIDEO_PART_MB=32           # ขนาดต่อ part (R2 ต้องการ part เท่ากันยกเว้น part สุดท้าย ขั้นต่ำ 5MB)
+MEDIA_VIDEO_STREAM_CHUNK_MB=8    # ขนาดสูงสุดต่อคำขอตอนสตรีมให้นักเรียน
 MEDIA_VIDEO_UPLOAD_TTL_HOURS=24  # อายุ token อัปโหลด
 MEDIA_DOCUMENT_MAX_MB=500        # ขนาดสูงสุดของเอกสารบทเรียน
 ```

@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cct-video",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  // โดเมนย่อยสำหรับวิดีโอ ต้องอยู่ใน zone ของบัญชี Cloudflare เดียวกัน
+  "routes": [{ "pattern": "video.clickclasstutor.com", "custom_domain": true }],
+  // แก้ bucket_name ให้ตรงกับ R2_BUCKET ใน .env ของ Laravel บน production
+  "r2_buckets": [{ "binding": "VIDEOS", "bucket_name": "clickclass" }],
+  "vars": {
+    // เว็บนักเรียน คั่นด้วย comma ใช้เฉพาะเบราว์เซอร์ที่ไม่ส่ง Sec-Fetch-Dest
+    "ALLOWED_ORIGINS": "https://clickclasstutor.com,https://www.clickclasstutor.com",
+    "CHUNK_MB": "8"
+  }
+  // VIDEO_WORKER_SECRET ตั้งด้วย `npx wrangler secret put VIDEO_WORKER_SECRET` ห้ามใส่ในไฟล์นี้
+}
+

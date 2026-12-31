@@ -10,6 +10,15 @@ return [
 
     'video_part_mb' => (int) env('MEDIA_VIDEO_PART_MB', 32),
 
+    // ขนาดสูงสุดต่อคำขอตอนสตรีมวิดีโอให้นักเรียน เล็กไปตัวเล่นต้องรอคำขอใหม่บ่อยจนกระตุก
+    'video_stream_chunk_mb' => (int) env('MEDIA_VIDEO_STREAM_CHUNK_MB', 8),
+
+    // ส่งวิดีโอผ่าน Cloudflare Worker แทน Laravel (cloudflare/video-worker) เว้นว่างไว้ = ส่งผ่าน Laravel
+    'video_worker' => [
+        'url' => env('VIDEO_WORKER_URL'),
+        'secret' => env('VIDEO_WORKER_SECRET'),
+    ],
+
     // เอกสารบทเรียน (PDF, Office, zip ฯลฯ) อัปโหลดตรงขึ้น R2 แบบเดียวกับวิดีโอ
     'document_max_mb' => (int) env('MEDIA_DOCUMENT_MAX_MB', 500),
 

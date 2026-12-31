@@ -8,6 +8,9 @@ use App\Models\Video;
 use App\Support\MediaStorage;
 use App\Support\PreviewVideo;
 use App\Support\VideoAccess;
+use Aws\Exception\AwsException;
+use Aws\S3\S3ClientInterface;
+use Illuminate\Filesystem\AwsS3V3Adapter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
@@ -18,12 +21,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * - ลิงก์ลงลายเซ็นและหมดอายุ (middleware `signed`)
  * - ตรวจสิทธิ์ดูทุกคำขอ
  * - รับเฉพาะคำขอจากแท็ก <video> (Sec-Fetch-Dest: video) เปิดลิงก์ในแท็บหรือดาวน์โหลดตรงจะถูกปฏิเสธ
- * - ส่งเป็นช่วงไม่เกิน CHUNK_BYTES ต่อคำขอ ไม่ส่งไฟล์ทั้งก้อน
+ * - ส่งเป็นช่วงไม่เกิน config media.video_stream_chunk_mb ต่อคำขอ ไม่ส่งไฟล์ทั้งก้อน
  */
 class VideoStreamController extends Controller
 {
-    public const CHUNK_BYTES = 2 * 1024 * 1024;
-
     public function show(Request $request, Video $video): Response
     {
         $this->assertPlayerRequest($request);
@@ -130,7 +131,7 @@ class VideoStreamController extends Controller
             return null;
         }
 
-        return [$start, min($end, $start + self::CHUNK_BYTES - 1)];
+        return [$start, min($end, $start + $this->chunkBytes() - 1)];
     }
 
     /**
@@ -152,35 +153,115 @@ class VideoStreamController extends Controller
 
     private function r2Response(Request $request, string $key): Response
     {
-        /** @var \Illuminate\Filesystem\AwsS3V3Adapter $disk */
+        /** @var AwsS3V3Adapter $disk */
         $disk = Storage::disk('r2');
         $client = $disk->getClient();
         $bucket = (string) config('filesystems.disks.r2.bucket');
 
+        $requested = $this->r2Range($request);
+
+        // ปลายไฟล์ที่ขอเกินขนาดช่วง ต้องรู้ขนาดไฟล์ก่อนจึงคำนวณจุดเริ่มได้ (ตัวเล่นแทบไม่ขอแบบนี้)
+        if ($requested === null) {
+            $size = $this->r2Size($client, $bucket, $key);
+            $range = $this->range($request, $size);
+
+            if ($range === null) {
+                return $this->unsatisfiable($size);
+            }
+
+            $requested = "bytes={$range[0]}-{$range[1]}";
+        }
+
         try {
-            $head = $client->headObject(['Bucket' => $bucket, 'Key' => $key]);
+            // ขนาดไฟล์อยู่ใน Content-Range ของคำตอบแล้ว จึงไม่ต้องเรียก HEAD ก่อนทุกช่วง
+            // stream = ส่งต่อทันทีที่ R2 เริ่มตอบ ไม่รอให้ SDK โหลดครบทั้งช่วง
+            $object = $client->getObject([
+                'Bucket' => $bucket,
+                'Key' => $key,
+                'Range' => $requested,
+                '@http' => ['stream' => true, 'connect_timeout' => 5, 'read_timeout' => 20],
+            ]);
+        } catch (AwsException $exception) {
+            if ($exception->getStatusCode() === 416) {
+                return $this->unsatisfiable($this->r2Size($client, $bucket, $key));
+            }
+
+            if ($exception->getStatusCode() !== 404) {
+                report($exception);
+            }
+
+            abort($exception->getStatusCode() === 404 ? 404 : 502);
+        }
+
+        if (! preg_match('/^bytes (\d+)-(\d+)\/(\d+)$/', (string) $object['ContentRange'], $match)) {
+            abort(502);
+        }
+
+        $body = $object['Body'];
+        $type = (string) ($object['ContentType'] ?: 'video/mp4');
+
+        return new StreamedResponse(function () use ($body) {
+            try {
+                while (! $body->eof()) {
+                    $chunk = $body->read(64 * 1024);
+                    if ($chunk === '') {
+                        break;
+                    }
+                    echo $chunk;
+                    flush();
+                }
+            } finally {
+                $body->close();
+            }
+        }, 206, $this->headers($type, (int) $match[1], (int) $match[2], (int) $match[3]));
+    }
+
+    /**
+     * ช่วงที่ส่งให้ R2 ได้เลยโดยไม่ต้องรู้ขนาดไฟล์ (R2 ตัดปลายที่เกินไฟล์ให้เอง) null = ต้องรู้ขนาดก่อนหรือ header ไม่ถูกต้อง
+     */
+    private function r2Range(Request $request): ?string
+    {
+        $header = trim((string) $request->headers->get('Range', ''));
+        if (! preg_match('/^bytes=(\d*)-(\d*)$/', $header, $match)) {
+            return null;
+        }
+
+        [, $from, $to] = $match;
+
+        if ($from === '') {
+            return (int) $to > 0 && (int) $to <= $this->chunkBytes() ? "bytes=-{$to}" : null;
+        }
+
+        $start = (int) $from;
+        $end = $start + $this->chunkBytes() - 1;
+
+        if ($to !== '') {
+            if ((int) $to < $start) {
+                return null;
+            }
+            $end = min($end, (int) $to);
+        }
+
+        return "bytes={$start}-{$end}";
+    }
+
+    private function r2Size(S3ClientInterface $client, string $bucket, string $key): int
+    {
+        try {
+            return (int) $client->headObject(['Bucket' => $bucket, 'Key' => $key])['ContentLength'];
         } catch (\Throwable) {
             abort(404);
         }
+    }
 
-        $size = (int) $head['ContentLength'];
-        $type = (string) ($head['ContentType'] ?: 'video/mp4');
-        $range = $this->range($request, $size);
+    private function unsatisfiable(int $size): Response
+    {
+        return response('', 416, ['Content-Range' => "bytes */{$size}", 'Accept-Ranges' => 'bytes']);
+    }
 
-        if ($range === null) {
-            return response('', 416, ['Content-Range' => "bytes */{$size}", 'Accept-Ranges' => 'bytes']);
-        }
-
-        [$start, $end] = $range;
-        $object = $client->getObject(['Bucket' => $bucket, 'Key' => $key, 'Range' => "bytes={$start}-{$end}"]);
-        $body = $object['Body'];
-
-        return new StreamedResponse(function () use ($body) {
-            while (! $body->eof()) {
-                echo $body->read(64 * 1024);
-                flush();
-            }
-        }, 206, $this->headers($type, $start, $end, $size));
+    private function chunkBytes(): int
+    {
+        return max(1, (int) config('media.video_stream_chunk_mb', 8)) * 1024 * 1024;
     }
 
     private function localResponse(Request $request, string $path): Response
@@ -189,7 +270,7 @@ class VideoStreamController extends Controller
         $range = $this->range($request, $size);
 
         if ($range === null) {
-            return response('', 416, ['Content-Range' => "bytes */{$size}", 'Accept-Ranges' => 'bytes']);
+            return $this->unsatisfiable($size);
         }
 
         [$start, $end] = $range;

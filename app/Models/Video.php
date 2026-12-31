@@ -93,12 +93,17 @@ class Video extends Model
     }
 
     /**
-     * ลิงก์สตรีมผ่าน Laravel ที่ลงลายเซ็นและหมดอายุ ผูกกับวิชาและผู้ใช้ ตรวจสิทธิ์ทุกครั้งที่ตัวเล่นขอข้อมูล
+     * ลิงก์ Cloudflare Worker เมื่อเปิดใช้ (ผู้เรียกต้องตรวจสิทธิ์ก่อน) ไม่เช่นนั้นเป็นลิงก์สตรีมผ่าน Laravel ที่ลงลายเซ็นและหมดอายุ ผูกกับวิชาและผู้ใช้ ตรวจสิทธิ์ทุกครั้งที่ตัวเล่นขอข้อมูล
      */
     public function streamUrl(int $courseId, ?int $userId, int $minutes = 240): ?string
     {
         if (blank($this->storage_key)) {
             return null;
+        }
+
+        $workerUrl = \App\Support\VideoWorkerUrl::make((string) $this->storage_key, $minutes);
+        if ($workerUrl !== null) {
+            return $workerUrl;
         }
 
         return \Illuminate\Support\Facades\URL::temporarySignedRoute(

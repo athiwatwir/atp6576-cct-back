@@ -157,6 +157,11 @@ class PreviewVideo
             return null;
         }
 
+        $workerUrl = VideoWorkerUrl::make((string) $video->storage_key, $minutes);
+        if ($workerUrl !== null) {
+            return $workerUrl;
+        }
+
         return URL::temporarySignedRoute(
             'api.preview-videos.stream',
             now()->addMinutes($minutes),
