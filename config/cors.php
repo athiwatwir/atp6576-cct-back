@@ -19,7 +19,8 @@ return [
 
     'exposed_headers' => [],
 
-    'max_age' => 0,
+    // เบราว์เซอร์จำผล preflight 2 ชั่วโมง ไม่ต้องขออนุญาตซ้ำทุกคำขอ
+    'max_age' => 7200,
 
     'supports_credentials' => false,
 
