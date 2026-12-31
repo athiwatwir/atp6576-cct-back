@@ -131,6 +131,7 @@ composer run dev
 | [curriculums.md](docs/curriculums.md) | หลักสูตร |
 | [dashboard.md](docs/dashboard.md) | แดชบอร์ด |
 | [activity-log.md](docs/activity-log.md) | Activity Log |
+| [home-sections.md](docs/home-sections.md) | เลือกรายการที่แสดงในหน้าแรก |
 | [finance.md](docs/finance.md) | การเงิน |
 | [pricing.md](docs/pricing.md) | แพ็กเกจราคา |
 

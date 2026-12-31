@@ -26,6 +26,7 @@ use App\Http\Controllers\ExamQuestionController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\InstructorController;
 use App\Http\Controllers\MenuCountController;
+use App\Http\Controllers\HomeSectionController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\StudentController;
@@ -150,6 +151,8 @@ Route::middleware(['auth', 'backend'])->group(function () {
     Route::put('settings/payment-fees', [PaymentFeeController::class, 'update'])->name('payment-fees.update');
     Route::get('settings/system', [SystemSettingController::class, 'edit'])->name('settings.system.edit');
     Route::put('settings/system', [SystemSettingController::class, 'update'])->name('settings.system.update');
+    Route::get('home-sections', [HomeSectionController::class, 'edit'])->name('home-sections.edit');
+    Route::put('home-sections', [HomeSectionController::class, 'update'])->name('home-sections.update');
     Route::permanentRedirect('promotions', '/coupons');
     Route::resource('coupons', CouponController::class);
     Route::post('banners/{banner}/move', [BannerController::class, 'move'])->name('banners.move');

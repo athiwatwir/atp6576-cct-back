@@ -17,8 +17,10 @@ use App\Models\Product;
 use App\Models\User;
 use App\Models\VideoProgress;
 use App\Models\VideoRating;
+use App\Support\HomeSections;
 use App\Support\PricePlans;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
@@ -31,6 +33,9 @@ class CatalogController extends Controller
         $this->rememberPurchases($request);
         $types = $this->catalogTypes($request);
         $featured = $request->boolean('featured');
+        $homeIds = $request->boolean('home')
+            ? collect($types)->mapWithKeys(fn (string $type) => [$type => HomeSections::visibleIds($type)])->all()
+            : null;
         $search = $request->string('search')->trim()->toString();
 
         $union = null;
@@ -40,7 +45,7 @@ class CatalogController extends Controller
                 continue;
             }
 
-            $branch = $this->catalogBranch($type, $search, $featured);
+            $branch = $this->catalogBranch($type, $search, $featured, $homeIds[$type] ?? null);
             $union = $union instanceof Builder ? $union->unionAll($branch) : $branch;
         }
 
@@ -53,6 +58,7 @@ class CatalogController extends Controller
 
         $paginator = DB::query()
             ->fromSub($union, 'catalog_items')
+            ->when($homeIds !== null, fn ($query) => $this->orderByHomeSelection($query, $homeIds))
             ->orderByRaw('category_sort IS NULL')
             ->orderBy('category_sort')
             ->orderBy('category_id')
@@ -247,11 +253,38 @@ class CatalogController extends Controller
         return $types;
     }
 
-    private function catalogBranch(string $type, string $search, bool $featured): Builder
+    /**
+     * เรียงตามที่แอดมินจัดไว้ในหน้า "จัดหน้าแรก"
+     *
+     * @param  array<string, list<int>>  $homeIds
+     */
+    private function orderByHomeSelection(QueryBuilder $query, array $homeIds): void
+    {
+        $cases = '';
+        $bindings = [];
+        $position = 0;
+
+        foreach ($homeIds as $type => $ids) {
+            foreach ($ids as $id) {
+                $cases .= ' WHEN item_type = ? AND id = ? THEN '.$position++;
+                array_push($bindings, $type, $id);
+            }
+        }
+
+        if ($cases !== '') {
+            $query->orderByRaw("CASE{$cases} ELSE {$position} END", $bindings);
+        }
+    }
+
+    /**
+     * @param  list<int>|null  $onlyIds  null คือไม่จำกัดรายการ
+     */
+    private function catalogBranch(string $type, string $search, bool $featured, ?array $onlyIds = null): Builder
     {
         if ($type === 'exam') {
             return Assessment::query()
                 ->forSale()
+                ->when($onlyIds !== null, fn ($query) => $query->whereKey($onlyIds))
                 ->when($search !== '', fn ($query) => $query->where('title', 'like', '%'.$search.'%'))
                 ->selectRaw('? as item_type, id, title as name, 0 as is_featured, 0 as sort_order, NULL as category_sort, NULL as category_id', ['exam']);
         }
@@ -264,6 +297,7 @@ class CatalogController extends Controller
                 ->on('categories.id', '=', $table.'.category_id')
                 ->whereNull('categories.deleted_at'))
             ->where($table.'.status', 'published')
+            ->when($onlyIds !== null, fn ($inner) => $inner->whereKey($onlyIds))
             ->when($featured, fn ($inner) => $inner->where($table.'.is_featured', true))
             ->when($search !== '', fn ($inner) => $inner->where($table.'.name', 'like', '%'.$search.'%'))
             ->selectRaw(
